@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NodeZero cheat sheet</title>
+<meta name="claude:search" content="A one-page quick reference for Horizon3.ai's NodeZero autonomous pentesting platform. Covers host requirements, h3-cli commands with copy buttons and a filter, NodeZero Runners, test types, the run-a-pentest workflow, the GraphQL API and troubleshooting. Deep navy page with sky-blue and pink accents and an attack-path illustration, like a printed command reference card.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--panel:#0f2f50;--line:#1e4a73;--ink:#ffffff;--soft:#c3d7ea;--sky:#8fd3ff;--pink:#ff5c8a;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:600}
+h2{font-size:clamp(28px,3.4vw,40px);font-weight:300;margin-bottom:8px}
+h3{font-size:18px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--sky)}
+code{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere;color:var(--sky)}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{color:var(--soft);font-size:17px}
+button,input{font:inherit}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--deep)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(40px,6vw,72px);font-weight:300;letter-spacing:-.02em}
+.hero .lede{margin-top:16px}
+.specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);margin-top:24px;border:1px solid var(--line)}
+.specs div{background:var(--deep);padding:12px}
+.specs b{display:block;font-size:clamp(24px,3vw,34px);font-weight:300;color:var(--sky);line-height:1.1}
+.specs span{font-size:13px;color:var(--soft)}
+.chain{width:100%;height:auto;display:block}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.specs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="band hero">
+ <div class="wrap">
+  <div>
+   <h1>NodeZero cheat sheet</h1>
+   <p class="lede">Horizon3.ai's autonomous pentester, on one page: stand up a host, launch tests from the portal or <code>h3-cli</code>, drive the GraphQL API, and fix what breaks.</p>
+   <div class="specs">
+    <div><b>2</b><span>x86-64 CPUs min</span></div>
+    <div><b>8 GB</b><span>RAM min</span></div>
+    <div><b>40 GB</b><span>disk min, 128 GB advised</span></div>
+    <div><b>20.10+</b><span>Docker (or Podman)</span></div>
+   </div>
+  </div>
+  <svg class="chain" viewBox="0 0 440 450" role="img" aria-label="Attack path NodeZero proves: host, recon, credentials, lateral movement, domain admin, critical impact">
+   <defs>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ff5c8a" stop-opacity=".55"/><stop offset="1" stop-color="#ff5c8a" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#8fd3ff" opacity=".18"/></pattern>
+   </defs>
+   <rect width="440" height="450" fill="url(#dots)"/>
+   <path d="M50 40 C 110 70, 110 90, 90 115 S 40 165, 50 190 S 110 240, 90 265 S 40 315, 50 340 S 100 380, 90 405" fill="none" stroke="#8fd3ff" stroke-width="2.5" stroke-dasharray="6 6" opacity=".7"/>
+   <circle cx="90" cy="405" r="48" fill="url(#glow)"/>
+   <g id="nodes"></g>
+  </svg>
+ </div>
+</header>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px);white-space:nowrap}
+.nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--soft);text-decoration:none;font-size:15px}
+.nav a:hover{color:var(--ink)}
+@media(max-width:900px){.nav{position:static}}
+</style>
+<nav class="nav" aria-label="Sections"><div class="scroll">
+ <a href="#setup">Host setup</a><a href="#cli">h3-cli</a><a href="#runner">Runners</a><a href="#tests">Test types</a><a href="#flow">Run a pentest</a><a href="#api">GraphQL API</a><a href="#fix">Troubleshooting</a><a href="#results">Results</a>
+</div></nav>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px);margin-top:20px}
+@media(max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.code{position:relative;background:var(--deep);border:1px solid var(--line);border-radius:6px;margin:8px 0 16px}
+.code pre{margin:0;padding:14px 16px;padding-right:76px;font:14px/1.6 var(--mono);color:#e6f2fc}
+.copy{position:absolute;top:6px;right:6px;min-height:36px;padding:0 12px;background:var(--panel);color:var(--sky);border:1px solid var(--line);border-radius:4px;cursor:pointer;font-size:14px}
+.copy:hover{border-color:var(--sky)}
+ul.tight{margin:0 0 12px;padding-left:20px}ul.tight li{margin:4px 0}
+.note{border-left:3px solid var(--pink);padding:8px 14px;background:rgba(255,92,138,.08);margin:12px 0;color:#ffe3eb}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:400;font-size:14px}
+td b{color:var(--sky);font-weight:600}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<section class="band" id="setup">
+ <div class="wrap">
+  <h2>Host setup: Linux, Docker, no EDR</h2>
+  <p class="lede">The host is where an internal test launches from. Put it in the network segment you want the attack to start in. Ubuntu 20.04/24.04 LTS is the tested path; the preconfigured OVA is the easy route.</p>
+  <div class="grid2">
+   <div>
+    <h3>Install Docker (Ubuntu)</h3>
+    <div class="code"><pre>sudo apt update
+sudo apt install -y docker.io
+sudo systemctl start docker
+sudo systemctl enable docker
+docker --version          # must be 20.10+
+sudo docker run hello-world</pre></div>
+    <h3>Validate the host</h3>
+    <div class="code"><pre># US portal
+curl https://downloads.horizon3ai.com/utilities/checkenv_us.sh | bash
+# EU portal via NodeZero Gateway
+curl https://downloads.horizon3ai.com/utilities/checkenv_ce_eu.sh | bash</pre></div>
+    <p>Checks CPU/RAM/disk, packages, Docker volume-mount permissions and external DNS. Pick the script matching your portal region.</p>
+   </div>
+   <div>
+    <h3>Sizing</h3>
+    <table class="stack">
+     <thead><tr><th>Scale</th><th>Assets</th><th>Host</th></tr></thead>
+     <tbody>
+      <tr><td><b>Small</b></td><td>up to ~5,000</td><td>Minimum spec: 2 CPU, 8 GB RAM, 40 GB+ disk</td></tr>
+      <tr><td><b>Large</b></td><td>20,000+</td><td>One host per site/region; each 4 cores, 16–32 GB RAM, 128 GB+ disk. Plan with Customer Success.</td></tr>
+     </tbody>
+    </table>
+    <p style="margin-top:10px;color:var(--soft);font-size:14px">One current docs page lists 4 GB RAM as the floor; the host-check script tests for 8 GB. Use 8 GB.</p>
+    <div class="note"><b>Never run an EDR on the NodeZero host.</b> NodeZero's actions are deliberately malicious-looking; EDR will kill the container mid-test and you get partial results.</div>
+    <h3>Network</h3>
+    <ul class="tight">
+     <li>Outbound access to the Horizon3 endpoints for <em>your portal's region</em>, uninterrupted for the whole run.</li>
+     <li>Restricted network? Use the consolidated endpoint / NodeZero Gateway.</li>
+     <li>Unimpeded reach from the host to everything in scope.</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+#cli{background:var(--deep)}
+.filter{display:flex;gap:10px;align-items:center;margin:18px 0 6px;flex-wrap:wrap}
+.filter input{flex:1 1 260px;min-height:44px;font-size:16px;padding:0 14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.filter span{color:var(--soft);font-size:14px}
+.cmds td:first-child{white-space:nowrap}
+.cmds td:first-child code{color:var(--ink)}
+.cbtn{min-height:44px;min-width:44px;padding:0 10px;background:transparent;border:1px solid var(--line);color:var(--sky);border-radius:4px;cursor:pointer;font-size:13px}
+@media(max-width:600px){.cmds td:first-child{white-space:normal}}
+</style>
+<section class="band" id="cli">
+ <div class="wrap">
+  <h2>h3-cli: the whole portal from a shell</h2>
+  <p class="lede">A thin wrapper over the Horizon3 GraphQL API. Create an API key in the portal (profile → Settings → My Settings → API Keys); the <b>User</b> role unlocks every command.</p>
+  <div class="grid2">
+   <div>
+    <h3>Install</h3>
+    <div class="code"><pre>curl -L https://downloads.horizon3ai.com/utilities/cli/h3-cli.tar.gz -o h3-cli.tar.gz
+mkdir -p h3-cli &amp;&amp; tar -xzf h3-cli.tar.gz -C h3-cli
+cd h3-cli
+bash install.sh {your-api-key}
+export H3_CLI_HOME=`pwd`
+export PATH="$H3_CLI_HOME/bin:$PATH"
+h3 hello-world     # {"data":{"hello":"world!"}}</pre></div>
+    <p style="font-size:14px;color:var(--soft)">Or <code>git clone https://github.com/horizon3ai/h3-cli</code>. Add the two <code>export</code> lines to your shell profile.</p>
+   </div>
+   <div>
+    <h3>Common one-liners</h3>
+    <div class="code"><pre># Internal test + launch NodeZero right here
+h3 run-pentest-and-nodezero
+
+# From a saved template, with a name
+h3 run-pentest '{"op_template_name":"weekly-internal","op_name":"Wk 50 internal"}'
+
+# Watch it, then grab the reports ZIP
+h3 pentest
+h3 pentest-reports</pre></div>
+   </div>
+  </div>
+  <div class="filter"><input id="q" type="search" placeholder="Filter commands, e.g. profile, report, runner" aria-label="Filter commands"><span id="qn"></span></div>
+  <table class="stack cmds">
+   <thead><tr><th>Command</th><th>What it does</th><th>Copy</th></tr></thead>
+   <tbody id="cmdrows"></tbody>
+  </table>
+ </div>
+</section>
+
+<style>
+.steps{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.steps li{background:var(--bg);padding:16px;counter-increment:s;position:relative}
+.steps{counter-reset:s}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--sky);color:var(--sky);font-weight:600;margin-bottom:8px}
+.steps li:last-child::before{border-color:var(--pink);color:var(--pink)}
+.steps b{display:block;margin-bottom:4px}
+.steps span{color:var(--soft);font-size:15px}
+</style>
+<section class="band" id="runner">
+ <div class="wrap">
+  <h2>Runners: launch internal tests without SSH</h2>
+  <p class="lede">A Runner is a long-lived h3-cli process on the host that polls for assigned pentests and runs the Launch Script itself. Internal tests only; external tests always run from Horizon3's cloud.</p>
+  <div class="grid2">
+   <div>
+    <div class="code"><pre># API key with the "NodeZero Runner" role
+h3 whoami
+h3 start-runner main-office-runner /tmp/main-office-runner.log
+h3 runners        # look for a recent last_heartbeat_at</pre></div>
+   </div>
+   <div>
+    <ul class="tight">
+     <li>The Runner role can only poll and launch: it can't read results or create tests, so it's safe to leave on a host.</li>
+     <li>The process runs in the background and survives closing the terminal.</li>
+     <li>Give each Runner a unique name (one per site).</li>
+    </ul>
+   </div>
+  </div>
+  <ol class="steps">
+   <li><b>Provision</b><span>New Internal Pentest in the portal → pick your Runner.</span></li>
+   <li><b>Template</b><span>Save the config as a Template.</span></li>
+   <li><b>Schedule</b><span>Create a schedule using a template with a provisioned Runner.</span></li>
+   <li><b>Runs hands-off</b><span>The Runner picks it up and launches NodeZero.</span></li>
+  </ol>
+ </div>
+</section>
+
+<style>
+#tests{background:var(--deep)}
+.types{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-top:20px}
+.types div{background:var(--deep);padding:18px}
+.types h3{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.types h3 small{font-size:13px;font-weight:400;color:var(--pink);white-space:nowrap}
+.types p{color:var(--soft);font-size:15px;margin:0}
+</style>
+<section class="band" id="tests">
+ <div class="wrap">
+  <h2>Test types and where each one runs</h2>
+  <p class="lede">Availability depends on your tier (Core, Pro, Elite). Each finding comes with Fix Actions and 1-click Verify.</p>
+  <div class="types" id="types"></div>
+ </div>
+</section>
+
+<section class="band" id="flow">
+ <div class="wrap">
+  <h2>Run an internal pentest, start to finish</h2>
+  <ol class="steps" id="flowsteps"></ol>
+  <div class="grid2">
+   <div>
+    <h3>Scope tips</h3>
+    <ul class="tight">
+     <li>Start with Intelligent Scope (the <code>h3 run-pentest</code> default), then pin down with explicit IPs/CIDRs and exclusions.</li>
+     <li>Exclude fragile systems (OT, legacy medical, printers that fall over) before launch.</li>
+     <li>External tests need the discovered assets <b>authorized</b> first, and an Asset Group UUID: <code>h3 asset-groups</code>.</li>
+    </ul>
+   </div>
+   <div>
+    <h3>Get more from each run</h3>
+    <ul class="tight">
+     <li><b>Inject credentials</b> to test as an assumed-breach user, or feed phished creds into an internal test (Phishing Impact).</li>
+     <li><b>Templates</b> keep scope and attack config identical run to run, so trends are real.</li>
+     <li><b>1-click Verify</b> after fixing: reruns just what's needed to prove the fix.</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="api" style="background:var(--deep)">
+ <div class="wrap">
+  <h2>GraphQL API: your own queries in two steps</h2>
+  <div class="grid2">
+   <div>
+    <h3>Endpoint by region</h3>
+    <div class="code"><pre>export H3_API_URL=https://api.gateway.horizon3ai.com/v1/graphql   # US
+export H3_API_URL=https://api.gateway.horizon3ai.eu/v1/graphql    # EU
+export H3_API_URL=https://api.gateway.horizon3ai.au/v1/graphql    # AU</pre></div>
+    <p>h3-cli handles auth for you: it trades the API key in your profile for a session JWT (cached in <code>~/.h3</code>, refreshed after 1 hour). Force it with <code>h3 auth force</code>.</p>
+    <p>Prefer an AI client? Horizon3 also ships a <b>NodeZero MCP Server</b>.</p>
+   </div>
+   <div>
+    <h3>1. Save a query file</h3>
+    <div class="code"><pre># my_pentest.graphql
+query pentest($op_id: String!) {
+  pentest(op_id: $op_id) {
+    op_id
+    op_type
+    # add fields from the schema docs
+  }
+}</pre></div>
+    <h3>2. Run it with parameters</h3>
+    <div class="code"><pre>h3 gql ./my_pentest.graphql '{"op_id":"&lt;op-id&gt;"}'</pre></div>
+    <div class="note">Always pass a path (<code>./file.graphql</code>), never a bare filename, or you may collide with h3-cli's internal query files.</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="fix">
+ <div class="wrap">
+  <h2>Troubleshooting: symptom, cause, fix</h2>
+  <table class="stack" style="margin-top:16px">
+   <thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+   <tbody id="fixrows"></tbody>
+  </table>
+ </div>
+</section>
+
+<style>
+#results{background:var(--deep)}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:clamp(16px,3vw,32px);margin-top:20px}
+.outs h3{color:var(--sky)}
+.outs p{color:var(--soft);font-size:15px}
+footer{padding:28px max(5vw,16px);color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+</style>
+<section class="band" id="results">
+ <div class="wrap">
+  <h2>Results: proof, fixes, and where to send them</h2>
+  <div class="outs">
+   <div><h3>Reports</h3><p>Executive summary, detailed pentest results, Fix Action plans and segmentation analysis. <code>h3 pentest-reports</code> pulls PDFs and CSVs as one ZIP.</p></div>
+   <div><h3>Proof &amp; paths</h3><p>Every weakness shows the proof, the attack path that reached it and its impact. Export to BloodHound for AD path analysis.</p></div>
+   <div><h3>Tripwires</h3><p>Decoys placed on high-value assets during a test; alerts reach your SOC via Splunk or Microsoft Sentinel webhooks.</p></div>
+   <div><h3>Integrations</h3><p>Splunk app for NodeZero results, the MCP Server for AI tools, and the GraphQL API for anything custom.</p></div>
+  </div>
+ </div>
+</section>
+
+<footer><div class="wrap">
+ <span>Commands from the Horizon3.ai docs as of December 2026. Check <a href="https://docs.horizon3.ai/">docs.horizon3.ai</a> before relying on one in production.</span>
+ <span><a href="https://docs.horizon3.ai/cli/">CLI docs</a> · <a href="https://docs.horizon3.ai/api/">API docs</a> · <a href="https://github.com/horizon3ai/h3-cli">h3-cli on GitHub</a></span>
+</div></footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const nodes=[
+ [50,40,'NodeZero host','Docker, in your segment'],
+ [90,115,'Recon','IPs, ports, services, apps'],
+ [50,190,'Credentials','sprayed, captured, cracked'],
+ [90,265,'Lateral movement','reuse, relay, exploits'],
+ [50,340,'Domain admin','privilege proven'],
+ [90,405,'Critical impact','data, cloud, ransomware']
+];
+document.getElementById('nodes').innerHTML=nodes.map(([x,y,t,s],i)=>{
+ const last=i===nodes.length-1;
+ return `<circle cx="${x}" cy="${y}" r="${last?18:12}" fill="${last?'#ff5c8a':'#0a2540'}" stroke="${last?'#ff5c8a':'#8fd3ff'}" stroke-width="3"/>
+ <text x="${x+(last?34:28)}" y="${y-2}" fill="#fff" font-size="21" font-weight="600" font-family="Hanken Grotesk, sans-serif">${t}</text>
+ <text x="${x+(last?34:28)}" y="${y+20}" fill="${last?'#ff9db8':'#8fd3ff'}" font-size="16" font-family="Hanken Grotesk, sans-serif">${s}</text>`;
+}).join('');
+
+const cmds=[
+ ['h3 hello-world','Check API connectivity.'],
+ ['h3 whoami','Show the active API key, its role and org.'],
+ ['h3 auth','Authenticate and print the session token.'],
+ ['h3 auth force','Force re-authentication.'],
+ ['h3 pentests','List pentests, newest first.'],
+ ['h3 pentests acme','List pentests matching a search term.'],
+ ['h3 pentest','Show the most recent pentest.'],
+ ['h3 pentest <op_id>','Show one pentest by op_id.'],
+ ['h3 run-pentest','New pentest from the default template with Intelligent Scope.'],
+ ["h3 run-pentest '{\"op_template_name\":\"my-template\"}'",'New pentest from a template (also takes op_name, schedule_op_form).'],
+ ['h3 run-pentest-and-nodezero','New internal pentest and launch NodeZero on this machine. Skips the launch for external tests.'],
+ ['h3 run-nodezero','Run the Launch Script for the most recent internal pentest.'],
+ ['h3 pentest-reports','Download PDF + CSV reports as pentest-reports-{op_id}.zip.'],
+ ['h3 asset-groups','Look up Scope (Asset Group) UUIDs for external pentests.'],
+ ['h3 gql ./query.graphql \'{"k":"v"}\'','Run your own GraphQL query file with JSON parameters.'],
+ ['h3 profile','Show the active profile.'],
+ ['. h3 profile <name>','Switch profile (note the leading dot).'],
+ ['h3 profiles','List saved profiles.'],
+ ['h3 save-profile <name> <api-key>','Save another profile with its own API key.'],
+ ['h3 delete-profile <name>','Delete a profile locally (doesn\'t revoke the key).'],
+ ['h3 start-runner <name> <logfile>','Start a NodeZero Runner in the background.'],
+ ['h3 runners','List Runners and their last heartbeat.']
+];
+const rows=document.getElementById('cmdrows'),qn=document.getElementById('qn');
+const render=q=>{
+ q=q.trim().toLowerCase();
+ const hit=cmds.filter(([c,d])=>!q||(c+' '+d).toLowerCase().includes(q));
+ rows.innerHTML=hit.map(([c,d])=>`<tr><td><code>${esc(c)}</code></td><td>${esc(d)}</td><td><button class="cbtn" data-c="${esc(c)}" aria-label="Copy ${esc(c)}">Copy</button></td></tr>`).join('')||'<tr><td colspan="3">No command matches.</td></tr>';
+ qn.textContent=`${hit.length} of ${cmds.length}`;
+};
+const q=document.getElementById('q');
+q.addEventListener('input',()=>render(q.value));
+render('');
+
+const types=[
+ ['Internal pentest','Your host','Assumed-breach attacker inside your network; enumerates hosts, harvests creds, chains to impact.'],
+ ['External pentest','H3 cloud','Discovers and attacks internet-facing assets. Authorize assets first; no host needed.'],
+ ['AWS pentest','Cloud','IAM weaknesses and privilege escalation paths to critical cloud assets.'],
+ ['Azure Entra ID','Your host','Attack paths across a hybrid on-prem AD / Entra ID environment.'],
+ ['Kubernetes','In-cluster','NodeZero deployed into the cluster (on-prem or cloud) to test its controls.'],
+ ['AD password audit','Your host','Cracks weak, reused and breached AD passwords and shows each one\'s blast radius.'],
+ ['Phishing impact','Your host','Injects phished credentials into an internal test to measure what they unlock.'],
+ ['Insider threat','Your host','Validates what a malicious insider with given access could reach.'],
+ ['Rapid Response / N-day','Either','Targeted tests for high-profile CVEs, often within hours of disclosure.']
+];
+document.getElementById('types').innerHTML=types.map(([t,w,d])=>`<div><h3>${t}<small>${w}</small></h3><p>${d}</p></div>`).join('');
+
+const flow=[
+ ['Prep the host','Docker, no EDR, host check script passes.'],
+ ['Create the test','Portal or h3 run-pentest: scope, exclusions, attack config, creds.'],
+ ['Launch','Paste the Launch Script on the host, run h3 run-nodezero, or let a Runner take it.'],
+ ['Watch','Live attack paths, credentials and hosts appear as it works.'],
+ ['Report','Pull PDFs/CSVs; triage by proven impact.'],
+ ['Fix and verify','Apply Fix Actions, then 1-click Verify.']
+];
+document.getElementById('flowsteps').innerHTML=flow.map(([b,s])=>`<li><b>${b}</b><span>${s}</span></li>`).join('');
+
+const fixes=[
+ ['Container stops early','EDR/AV on the host','Remove EDR from the host or exclude it; rerun.'],
+ ['docker: permission denied','User not in docker group','sudo usermod -aG docker $USER, then log out and back in.'],
+ ['Host check fails DNS','No external resolution','Fix resolver/firewall; the host must resolve Horizon3 domains.'],
+ ['Test hangs or drops','Outbound endpoints blocked','Allow your region\'s endpoints for the whole run, or use the Gateway.'],
+ ['Few hosts found','Scope too narrow or segment blocked','Check scope, move the host, or add more hosts per segment.'],
+ ['h3 gql runs the wrong query','Bare filename collision','Call it as ./my_query.graphql.'],
+ ['401 / auth errors','Expired or wrong-profile key','h3 whoami, then . h3 profile <name> or h3 auth force.'],
+ ['Runner never starts tests','No heartbeat or wrong key role','h3 runners; key must have the NodeZero Runner role.']
+];
+document.getElementById('fixrows').innerHTML=fixes.map(r=>`<tr>${r.map((c,i)=>`<td>${i===2?esc(c).replace(/(sudo usermod[^,]*|h3 [a-z-]+(?: force)?|\. h3 profile &lt;name&gt;|\.\/my_query\.graphql)/g,'<code>$1</code>'):i===0?'<b>'+esc(c)+'</b>':esc(c)}</td>`).join('')}</tr>`).join('');
+
+document.querySelectorAll('.code').forEach(b=>{
+ const btn=document.createElement('button');btn.className='copy';btn.type='button';btn.textContent='Copy';b.appendChild(btn);
+});
+const flash=(btn,txt)=>{const o=btn.textContent;btn.textContent=txt;setTimeout(()=>btn.textContent=o,1400)};
+document.addEventListener('click',async e=>{
+ const btn=e.target.closest('.copy,.cbtn');if(!btn)return;
+ const text=btn.classList.contains('cbtn')?btn.dataset.c:btn.parentElement.querySelector('pre').textContent;
+ try{await navigator.clipboard.writeText(text);flash(btn,'Copied')}catch(err){flash(btn,'Select & copy')}
+});
+}
+</script>
+</body>
+</html>

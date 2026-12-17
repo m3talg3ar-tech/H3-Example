@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NodeZero hands-on lab</title>
+<meta name="claude:search" content="A self-paced, hands-on training lesson for Horizon3.ai NodeZero autonomous pentesting. Learners work through seven modules: safety, building the host, connecting h3-cli, launching an internal pentest, triaging an attack path, fixing and 1-click verifying, and automating with templates, Runners and GraphQL. Includes tickable tasks with saved progress, a simulated h3-cli terminal, check-yourself questions and a scored final quiz, on a deep navy page with sky-blue and pink accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--panel:#0f2f50;--line:#1e4a73;--ink:#fff;--soft:#c3d7ea;--sky:#8fd3ff;--pink:#ff5c8a;--ok:#7ee2b8;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+h2{font-size:clamp(30px,3.6vw,44px);font-weight:300}
+h3{font-size:19px;font-weight:600;margin:0 0 6px}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--sky)}
+code{font-family:var(--mono);font-size:.92em;color:var(--sky);overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.alt{background:var(--deep)}
+button,input{font:inherit}
+:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--deep)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(40px,6vw,72px);font-weight:300;letter-spacing:-.02em}
+.hero .lede{color:var(--soft);font-size:18px;margin-top:16px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 28px;margin:20px 0 0;padding:0;list-style:none}
+.meta b{display:block;font-size:30px;font-weight:300;color:var(--sky);line-height:1.1}
+.meta span{font-size:14px;color:var(--soft)}
+.hero .go{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;margin-top:24px;background:var(--pink);color:#1a0610;font-weight:700;text-decoration:none;border-radius:6px}
+.loop{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.loop{max-width:320px}}
+</style>
+<header class="band hero">
+ <div class="wrap">
+  <div>
+   <h1>NodeZero hands-on lab</h1>
+   <p class="lede">Learn Horizon3.ai NodeZero by doing it: build a host, drive it from the CLI, run an internal pentest, triage what it proves, fix it and verify the fix. Your ticks and answers are saved in this browser.</p>
+   <ul class="meta">
+    <li><b>7</b><span>modules</span></li>
+    <li><b>about 3 h</b><span>hands-on, plus test run time</span></li>
+    <li><b id="pct2">0%</b><span>complete</span></li>
+   </ul>
+   <a class="go" href="#m0">Start module 0</a>
+  </div>
+  <svg class="loop" viewBox="0 0 400 400" role="img" aria-label="The Find, Fix, Verify loop with your lab progress in the centre">
+   <circle cx="200" cy="200" r="150" fill="none" stroke="#1e4a73" stroke-width="26"/>
+   <path d="M200 50 A150 150 0 0 1 329.9 275" fill="none" stroke="#8fd3ff" stroke-width="26"/>
+   <path d="M329.9 275 A150 150 0 0 1 70.1 275" fill="none" stroke="#ffffff" stroke-width="26" opacity=".85"/>
+   <path d="M70.1 275 A150 150 0 0 1 200 50" fill="none" stroke="#ff5c8a" stroke-width="26"/>
+   <polygon points="200,36 214,50 200,64" fill="#071b30"/>
+   <polygon points="333,262 336,284 316,276" fill="#071b30"/>
+   <polygon points="72,288 56,270 78,266" fill="#071b30"/>
+   <text x="300" y="104" fill="#8fd3ff" font-size="24" font-weight="700" font-family="Hanken Grotesk,sans-serif">Find</text>
+   <text x="200" y="384" fill="#fff" font-size="24" font-weight="700" text-anchor="middle" font-family="Hanken Grotesk,sans-serif">Fix</text>
+   <text x="34" y="104" fill="#ff5c8a" font-size="24" font-weight="700" font-family="Hanken Grotesk,sans-serif">Verify</text>
+   <circle cx="200" cy="200" r="96" fill="none" stroke="#0f2f50" stroke-width="10"/>
+   <circle id="ring" cx="200" cy="200" r="96" fill="none" stroke="#7ee2b8" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 604" transform="rotate(-90 200 200)"/>
+   <text id="pct" x="200" y="208" fill="#fff" font-size="52" font-weight="300" text-anchor="middle" font-family="Hanken Grotesk,sans-serif">0%</text>
+   <text x="200" y="238" fill="#c3d7ea" font-size="16" text-anchor="middle" font-family="Hanken Grotesk,sans-serif">of the lab done</text>
+  </svg>
+ </div>
+</header>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:2px;max-width:1240px;margin:0 auto;padding:6px max(5vw,16px);white-space:nowrap}
+.nav a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;color:var(--soft);text-decoration:none;font-size:15px}
+.nav a:hover{color:var(--ink)}
+.nav a.done{color:var(--ok)}
+.nav a.done::after{content:"✓"}
+@media(max-width:900px){.nav{position:static}}
+</style>
+<nav class="nav" aria-label="Modules"><div class="scroll" id="navl">
+ <a href="#m0" data-m="0">0 Safety</a><a href="#m1" data-m="1">1 Host</a><a href="#m2" data-m="2">2 h3-cli</a><a href="#m3" data-m="3">3 First pentest</a><a href="#m4" data-m="4">4 Triage</a><a href="#m5" data-m="5">5 Fix &amp; verify</a><a href="#m6" data-m="6">6 Automate</a><a href="#m7" data-m="7">Final check</a>
+</div></nav>
+
+<style>
+.mhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 24px;align-items:end;margin-bottom:20px}
+.mhead .tag{color:var(--pink);font-weight:600;font-size:15px;margin-bottom:8px;display:block}
+.mhead .time{color:var(--soft);font-size:15px;text-align:right}
+.mhead .time b{display:block;color:var(--sky);font-size:26px;font-weight:300}
+.goal{color:var(--soft);font-size:17px}
+.cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,44px)}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.tasks>li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 12px;padding:16px 0;border-bottom:1px solid var(--line)}
+.tasks input[type=checkbox]{width:22px;height:22px;margin:3px 0 0;accent-color:var(--ok);cursor:pointer}
+.tasks label{font-weight:600;font-size:17px;cursor:pointer}
+.tasks li.ok label{color:var(--ok)}
+.tasks p{color:var(--soft);margin:4px 0 8px}
+.code{position:relative;background:var(--deep);border:1px solid var(--line);border-radius:6px;margin:8px 0}
+.alt .code{background:var(--bg)}
+.code pre{margin:0;padding:12px 16px;padding-right:76px;font:14px/1.6 var(--mono);color:#e6f2fc}
+.copy{position:absolute;top:6px;right:6px;min-height:36px;padding:0 12px;background:var(--panel);color:var(--sky);border:1px solid var(--line);border-radius:4px;cursor:pointer;font-size:14px}
+.expect{font-size:15px;color:var(--ok);margin:6px 0 0}
+.expect::before{content:"Expect: ";font-weight:700}
+.side{display:flex;flex-direction:column;gap:20px}
+.box{background:var(--panel);border-radius:8px;padding:18px 20px}
+.box.warn{background:rgba(255,92,138,.12);border-left:4px solid var(--pink)}
+.box ul{margin:0;padding-left:20px}.box li{margin:4px 0;color:var(--soft)}
+.box h3{font-size:17px}
+.q .opts{display:grid;gap:8px;margin-top:10px}
+.q button.o{text-align:left;min-height:44px;padding:10px 14px;background:var(--deep);color:var(--ink);border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:15px}
+.q button.o:hover{border-color:var(--sky)}
+.q button.o.right{border-color:var(--ok);background:rgba(126,226,184,.14)}
+.q button.o.wrong{border-color:var(--pink);background:rgba(255,92,138,.14)}
+.q .why{margin-top:10px;font-size:15px;color:var(--soft)}
+.q .why b{color:var(--ink)}
+</style>
+
+<section class="band" id="m0">
+ <div class="wrap">
+  <div class="mhead"><div><span class="tag">Module 0</span><h2>Get permission and a safe place to practise</h2></div><div class="time"><b>15 min</b>reading + setup</div></div>
+  <p class="goal">NodeZero runs real attacks: it sprays passwords, captures hashes and exploits services. Treat every run as a live pentest.</p>
+  <div class="cols">
+   <ol class="tasks" data-m="0">
+    <li><input type="checkbox" id="t0-1"><div><label for="t0-1">Get written authorization</label><p>Name the networks, the time window and who can stop the test. External tests also require you to authorize each discovered asset in the portal before it's attacked.</p></div></li>
+    <li><input type="checkbox" id="t0-2"><div><label for="t0-2">Pick a practice environment</label><p>Best: an isolated lab, such as a small Active Directory domain (one domain controller, two workstations) or an intentionally vulnerable AD lab like GOAD. Next best: a non-production segment you own.</p></div></li>
+    <li><input type="checkbox" id="t0-3"><div><label for="t0-3">Tell the SOC and IT on-call</label><p>Account lockouts and alerts are expected. Agree on how they will recognise NodeZero traffic (the host's IP and the test window).</p></div></li>
+    <li><input type="checkbox" id="t0-4"><div><label for="t0-4">List what must not be touched</label><p>OT, medical devices, fragile legacy kit and anything with lockout-sensitive service accounts. You'll put these in the Exclude field in module 3.</p></div></li>
+    <li><input type="checkbox" id="t0-5"><div><label for="t0-5">Log in to the NodeZero portal</label><p>Register or sign in at <code>portal.horizon3ai.com</code> (US) or your region's portal. Your portal region decides which endpoints the host must reach.</p></div></li>
+   </ol>
+   <div class="side">
+    <div class="box warn"><h3>Golden rule</h3><p style="margin:0">If you're not sure you're allowed to test it, don't scope it. No exceptions for "just a quick lab run".</p></div>
+    <div class="box q" data-a="b">
+     <h3>Check yourself</h3><p style="margin:0">Which of these is NOT a reason to exclude a host from scope?</p>
+     <div class="opts"><button class="o" data-v="a">It's a PLC on the plant floor</button><button class="o" data-v="b">It's a domain controller you're authorized to test</button><button class="o" data-v="c">It's owned by a third party with no sign-off</button></div>
+     <div class="why" hidden><b>Domain controllers belong in scope</b> when authorized: most proven attack paths end there. Fragile OT and third-party assets without sign-off stay out.</div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m1">
+ <div class="wrap">
+  <div class="mhead"><div><span class="tag">Module 1</span><h2>Build the NodeZero host</h2></div><div class="time"><b>30 min</b>VM + Docker</div></div>
+  <p class="goal">The host is the attacker's foothold. Internal tests start wherever you put it, so place it in the segment you want to attack from.</p>
+  <div class="cols">
+   <ol class="tasks" data-m="1">
+    <li><input type="checkbox" id="t1-1"><div><label for="t1-1">Create a Linux VM</label><p>Ubuntu 20.04 or 24.04 LTS, 2+ x86-64 CPUs, 8 GB RAM, 40 GB disk (128 GB recommended). Shortcut: deploy Horizon3's preconfigured OVA and skip to task 4.</p></div></li>
+    <li><input type="checkbox" id="t1-2"><div><label for="t1-2">Install and enable Docker</label>
+     <div class="code"><pre>sudo apt update
+sudo apt install -y docker.io
+sudo systemctl start docker
+sudo systemctl enable docker
+docker --version</pre></div><p class="expect">Docker version 20.10 or newer.</p></div></li>
+    <li><input type="checkbox" id="t1-3"><div><label for="t1-3">Let your user run Docker</label>
+     <div class="code"><pre>sudo usermod -aG docker $USER
+newgrp docker
+docker run hello-world</pre></div><p class="expect">"Hello from Docker!" without sudo.</p></div></li>
+    <li><input type="checkbox" id="t1-4"><div><label for="t1-4">Run the host check script</label>
+     <div class="code"><pre>curl https://downloads.horizon3ai.com/utilities/checkenv_us.sh | bash</pre></div><p>EU portal behind the NodeZero Gateway: use <code>checkenv_ce_eu.sh</code>. It checks CPU, RAM, disk, packages, Docker volume mounts and DNS.</p><p class="expect">Every check passes.</p></div></li>
+    <li><input type="checkbox" id="t1-5"><div><label for="t1-5">Confirm there's no EDR on the host</label><p>EDR kills the NodeZero container when it sees attack behaviour, and you get a half-finished test.</p></div></li>
+   </ol>
+   <div class="side">
+    <div class="box"><h3>Why placement matters</h3><ul><li>Host on the user VLAN: you test what a phished laptop could reach.</li><li>Host in the server VLAN: you test a compromised server.</li><li>Two hosts in two segments: you test segmentation itself.</li></ul></div>
+    <div class="box q" data-a="c">
+     <h3>Check yourself</h3><p style="margin:0">Your test stops after 10 minutes and the container is gone. What do you check first?</p>
+     <div class="opts"><button class="o" data-v="a">Increase RAM to 32 GB</button><button class="o" data-v="b">Reinstall h3-cli</button><button class="o" data-v="c">Look for EDR/AV on the host</button></div>
+     <div class="why" hidden><b>EDR is the usual culprit</b> when the container disappears mid-run. Horizon3's docs call it out explicitly.</div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.term{background:#030e1a;border:1px solid var(--line);border-radius:8px;overflow:hidden;font:14px/1.55 var(--mono)}
+.term .bar{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 12px;background:var(--panel);font-family:"Hanken Grotesk",sans-serif;font-size:13px;color:var(--soft)}
+.term .bar i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--pink);margin-right:5px}
+.term .out{height:300px;overflow:auto;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:#d9ecfa}
+.term .out .c{color:var(--sky)}.term .out .e{color:var(--pink)}.term .out .g{color:var(--ok)}
+.term form{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 12px}
+.term form span{color:var(--ok)}
+.term input{flex:1;min-height:44px;background:transparent;border:0;color:#fff;font:16px var(--mono)}
+.term input:focus{outline:none}
+.term form:focus-within{box-shadow:inset 0 0 0 2px var(--pink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.chips button{min-height:40px;padding:0 12px;background:var(--panel);border:1px solid var(--line);color:var(--sky);border-radius:20px;cursor:pointer;font:13px var(--mono)}
+</style>
+<section class="band" id="m2">
+ <div class="wrap">
+  <div class="mhead"><div><span class="tag">Module 2</span><h2>Connect with h3-cli</h2></div><div class="time"><b>15 min</b>install + practise</div></div>
+  <p class="goal">h3-cli wraps the Horizon3 GraphQL API so you can do most portal jobs from a shell. Practise in the simulator first, then repeat on your host.</p>
+  <div class="cols">
+   <ol class="tasks" data-m="2">
+    <li><input type="checkbox" id="t2-1"><div><label for="t2-1">Create an API key</label><p>Portal: your profile (top right) → Settings → My Settings → API Keys. Choose the <b>User</b> role for this lab.</p></div></li>
+    <li><input type="checkbox" id="t2-2"><div><label for="t2-2">Install h3-cli on the host</label>
+     <div class="code"><pre>curl -L https://downloads.horizon3ai.com/utilities/cli/h3-cli.tar.gz -o h3-cli.tar.gz
+mkdir -p h3-cli &amp;&amp; tar -xzf h3-cli.tar.gz -C h3-cli
+cd h3-cli
+bash install.sh {your-api-key}
+export H3_CLI_HOME=`pwd`
+export PATH="$H3_CLI_HOME/bin:$PATH"</pre></div><p>Add the two <code>export</code> lines to <code>~/.bashrc</code> so they survive a new login.</p></div></li>
+    <li><input type="checkbox" id="t2-3"><div><label for="t2-3">Prove connectivity</label><p>Run <code>h3 hello-world</code> in the simulator (this ticks itself), then on your host.</p><p class="expect">{"data": {"hello": "world!"}}</p></div></li>
+    <li><input type="checkbox" id="t2-4"><div><label for="t2-4">Check who you are</label><p>Run <code>h3 whoami</code>. It confirms which key and role the CLI is using.</p></div></li>
+    <li><input type="checkbox" id="t2-5"><div><label for="t2-5">Look at past pentests</label><p>Run <code>h3 pentests</code>, then <code>h3 pentest</code> for the latest one.</p></div></li>
+   </ol>
+   <div class="side">
+    <div class="term" data-term="m2">
+     <div class="bar"><span><i></i>h3-cli simulator</span><span>simulated output</span></div>
+     <div class="out" aria-live="polite"></div>
+     <form><span>$</span><input autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Simulator command" placeholder="type help"></form>
+    </div>
+    <div class="chips" data-for="m2"><button>help</button><button>h3 hello-world</button><button>h3 whoami</button><button>h3 pentests</button><button>h3 pentest</button><button>h3 profiles</button></div>
+    <p style="font-size:14px;color:var(--soft);margin-top:10px">Practice sandbox: names, IDs and dates are made up. Up arrow recalls history.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m3">
+ <div class="wrap">
+  <div class="mhead"><div><span class="tag">Module 3</span><h2>Launch your first internal pentest</h2></div><div class="time"><b>30 min</b>+ test run time</div></div>
+  <p class="goal">Configure the test in the portal, then run the one-time launch script on your host. NodeZero emails you when it finishes.</p>
+  <div class="cols">
+   <ol class="tasks" data-m="3">
+    <li><input type="checkbox" id="t3-1"><div><label for="t3-1">Start the assessment</label><p>Pentests → Pentests → <b>Run Assessment</b> → Infrastructure → <b>Internal Pentest</b>.</p></div></li>
+    <li><input type="checkbox" id="t3-2"><div><label for="t3-2">Name it so you can find it later</label><p>Suggested pattern: <code>[date]|[location/network]|[NodeZero source]|[scope]</code>, e.g. <code>2026-12-14|lab|nz-host-01|10.10.0.0/16</code>.</p></div></li>
+    <li><input type="checkbox" id="t3-3"><div><label for="t3-3">Set scope</label><p><b>Intelligent scope</b> tests the host's /16, then keeps expanding into adjacent /23s until it finds nothing new. For a lab, turn it off and Include just your lab CIDR. Put module 0's no-touch list in <b>Exclude</b>.</p></div></li>
+    <li><input type="checkbox" id="t3-4"><div><label for="t3-4">Review optional settings</label><p>Attack configuration (which services and exploits to try), OSINT terms (your company name, domains, weak password terms), duration limits. Leave AWS accounts, Tripwires and Runner off for now.</p></div></li>
+    <li><input type="checkbox" id="t3-5"><div><label for="t3-5">Launch on the host</label><p>Tick the confirmation box and click <b>Run Pentest</b>. Copy the one-time <code>curl</code> launch script, SSH to the host and paste it. It checks Docker, pulls the latest NodeZero image and starts. CLI shortcut: <code>h3 run-nodezero</code> runs the launch script for your newest internal test.</p><p class="expect">Status changes from Ready to Running.</p></div></li>
+    <li><input type="checkbox" id="t3-6"><div><label for="t3-6">Watch it work</label><p>Open <b>Real-Time View</b>. Note the first credential NodeZero finds and how it got it.</p></div></li>
+   </ol>
+   <div class="side">
+    <div class="box"><h3>All-CLI alternative</h3><p>One command creates an internal test from the default template and launches NodeZero on the machine you're on:</p><div class="code"><pre>h3 run-pentest-and-nodezero</pre></div></div>
+    <div class="box q" data-a="a">
+     <h3>Check yourself</h3><p style="margin:0">Your host is 10.20.5.14 and Intelligent scope is on. Where does NodeZero start?</p>
+     <div class="opts"><button class="o" data-v="a">10.20.0.0/16, then adjacent /23s</button><button class="o" data-v="b">Only 10.20.5.0/24</button><button class="o" data-v="c">All RFC 1918 space</button></div>
+     <div class="why" hidden><b>The host's /16 first</b>, then it expands into neighbouring /23s until no new devices turn up. All of RFC 1918 is a separate option ("Add full private IP space").</div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:20px 0 8px;counter-reset:p}
+.path div{position:relative;padding:14px 12px 14px 0;border-top:4px solid var(--sky)}
+.path div:last-child{border-color:var(--pink)}
+.path div::before{counter-increment:p;content:counter(p);position:absolute;top:-16px;left:0;width:28px;height:28px;border-radius:50%;background:var(--bg);border:3px solid var(--sky);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--sky)}
+.path div:last-child::before{border-color:var(--pink);color:var(--pink)}
+.path b{display:block;margin-top:10px}
+.path span{font-size:14px;color:var(--soft)}
+@media(max-width:760px){.path{grid-template-columns:minmax(0,1fr)}.path div{border-top:0;border-left:4px solid var(--sky);padding:4px 0 18px 26px}.path div:last-child{border-color:var(--pink)}.path div::before{top:0;left:-16px}.path b{margin-top:0}}
+</style>
+<section class="band" id="m4">
+ <div class="wrap">
+  <div class="mhead"><div><span class="tag">Module 4</span><h2>Triage like an attacker: break the chain early</h2></div><div class="time"><b>30 min</b>scenario + your results</div></div>
+  <p class="goal">NodeZero ranks by proven impact, not CVSS. Your job is to find the cheapest link that breaks the most paths.</p>
+  <p style="font-size:14px;color:var(--soft);margin:0">Practice scenario, not real NodeZero output.</p>
+  <div class="path">
+   <div><b>LLMNR poisoning</b><span>NodeZero answers broadcast name lookups and captures j.ortiz's NTLMv2 hash.</span></div>
+   <div><b>Weak password</b><span>The hash cracks in minutes: <code>Winter2026!</code></span></div>
+   <div><b>Credential reuse</b><span>j.ortiz is local admin on 140 workstations.</span></div>
+   <div><b>Credential dump</b><span>A workstation holds a cached domain admin session.</span></div>
+   <div><b>Domain compromise</b><span>Domain admin proven; file shares with payroll data readable.</span></div>
+  </div>
+  <div class="cols" style="margin-top:20px">
+   <div>
+    <div class="box q" data-a="a" style="margin-bottom:16px">
+     <h3>Exercise 1</h3><p style="margin:0">Which single fix removes the starting point of this path for every user on the network?</p>
+     <div class="opts"><button class="o" data-v="a">Disable LLMNR and NBT-NS by Group Policy</button><button class="o" data-v="b">Reset j.ortiz's password</button><button class="o" data-v="c">Patch the workstations' OS</button><button class="o" data-v="d">Rotate the domain admin password</button></div>
+     <div class="why" hidden><b>Disabling LLMNR/NBT-NS</b> stops the hash capture for everyone. Resetting one password or rotating DA fixes one instance; patching doesn't touch a protocol misconfiguration.</div>
+    </div>
+    <div class="box q" data-a="c">
+     <h3>Exercise 2</h3><p style="margin:0">LLMNR is off. Why still fix links 2–4?</p>
+     <div class="opts"><button class="o" data-v="a">NodeZero needs every weakness closed before it will verify</button><button class="o" data-v="b">They raise the CVSS score</button><button class="o" data-v="c">Other ways to get one credential exist (phishing, spraying); weak passwords, shared local admin and cached DA sessions turn any one credential into domain admin</button></div>
+     <div class="why" hidden><b>Defense in depth.</b> Unique local admin passwords (e.g. LAPS), a password policy that blocks guessable patterns, and keeping DA sessions off workstations break the chain however it starts.</div>
+    </div>
+   </div>
+   <ol class="tasks" data-m="4">
+    <li><input type="checkbox" id="t4-1"><div><label for="t4-1">Open your test's Impacts</label><p>Start with the highest-impact outcome (domain compromise, sensitive data, ransomware exposure).</p></div></li>
+    <li><input type="checkbox" id="t4-2"><div><label for="t4-2">Trace one attack path end to end</label><p>Write each hop as the scenario above does: weakness → what it gave NodeZero.</p></div></li>
+    <li><input type="checkbox" id="t4-3"><div><label for="t4-3">Review the Credentials tab</label><p>Which were captured, which were cracked, and how many hosts each one unlocks.</p></div></li>
+    <li><input type="checkbox" id="t4-4"><div><label for="t4-4">Pick your first three fixes</label><p>Prefer fixes that appear in the most paths, close to the start.</p></div></li>
+    <li><input type="checkbox" id="t4-5"><div><label for="t4-5">Download the reports</label><p>Executive summary, pentest results, Fix Actions. CLI: <code>h3 pentest-reports</code>.</p></div></li>
+   </ol>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="m5">
+ <div class="wrap">
+  <div class="mhead"><div><span class="tag">Module 5</span><h2>Fix it, then prove the fix</h2></div><div class="time"><b>20 min</b>+ verify run</div></div>
+  <p class="goal">A fix isn't done until an attack fails. 1-Click Verify reruns a narrowly scoped test against just the weaknesses you pick.</p>
+  <div class="cols">
+   <ol class="tasks" data-m="5">
+    <li><input type="checkbox" id="t5-1"><div><label for="t5-1">Apply one Fix Action in your lab</label><p>Use the remediation guidance on the weakness. In the scenario: the GPO that disables LLMNR.</p></div></li>
+    <li><input type="checkbox" id="t5-2"><div><label for="t5-2">Select verifiable weaknesses</label><p>On the <b>Weaknesses</b> tab, verifiable rows have a checkbox. Tick the ones you fixed.</p></div></li>
+    <li><input type="checkbox" id="t5-3"><div><label for="t5-3">Run 1-Click Verify</label><p><b>Take Action</b> → 1-Click Verify, then confirm the scheduling pop-up. Launch it on the host as before.</p></div></li>
+    <li><input type="checkbox" id="t5-4"><div><label for="t5-4">Compare results</label><p>The weakness should now show as not found. If it's still there, the fix didn't take: check GPO scope and replication.</p></div></li>
+    <li><input type="checkbox" id="t5-5"><div><label for="t5-5">Track it</label><p>In the Vulnerability Management Hub, add a note or dispatch a ticket to Jira or ServiceNow from the ⋮ menu.</p></div></li>
+   </ol>
+   <div class="side">
+    <div class="box"><h3>Limits to know</h3><ul><li>Only on Internal, Phishing and Insider Threat test results.</li><li>Not every weakness qualifies: ones that need long multi-host, multi-credential chains can't be verified against a narrow scope.</li><li>For those, rerun the full test from its template.</li></ul></div>
+    <div class="box q" data-a="b">
+     <h3>Check yourself</h3><p style="margin:0">Why can't some weaknesses be 1-Click Verified?</p>
+     <div class="opts"><button class="o" data-v="a">They're too low severity</button><button class="o" data-v="b">Proving them needs a chain across several hosts and credentials</button><button class="o" data-v="c">They came from an external test</button></div>
+     <div class="why" hidden><b>Narrow scope can't recreate a long chain.</b> 1-Click Verify works when a weakness can be shown on just the affected host(s).</div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="m6">
+ <div class="wrap">
+  <div class="mhead"><div><span class="tag">Module 6</span><h2>Automate: templates, Runners and the API</h2></div><div class="time"><b>30 min</b>CLI practice</div></div>
+  <p class="goal">One-off tests show a snapshot. Same-config tests on a schedule show whether you're actually getting better.</p>
+  <div class="cols">
+   <ol class="tasks" data-m="6">
+    <li><input type="checkbox" id="t6-1"><div><label for="t6-1">Save your test as a template</label><p>Name it <code>lab-weekly</code>. Templates lock scope and attack config so runs compare fairly.</p></div></li>
+    <li><input type="checkbox" id="t6-2"><div><label for="t6-2">Challenge: start a run from the template</label><p>In the simulator, start a pentest from template <code>lab-weekly</code> named <code>Lab week 51</code>. This ticks itself when you get it right.</p></div></li>
+    <li><input type="checkbox" id="t6-3"><div><label for="t6-3">Start a Runner</label><p>Create a second API key with the <b>NodeZero Runner</b> role (it can only poll and launch), save it as a profile, then:</p>
+     <div class="code"><pre>h3 start-runner lab-runner /tmp/lab-runner.log
+h3 runners</pre></div><p class="expect">lab-runner with a recent last_heartbeat_at.</p></div></li>
+    <li><input type="checkbox" id="t6-4"><div><label for="t6-4">Schedule it</label><p>Create a schedule that uses <code>lab-weekly</code> with the Runner selected. Tests now launch with no SSH.</p></div></li>
+    <li><input type="checkbox" id="t6-5"><div><label for="t6-5">Write a GraphQL query</label>
+     <div class="code"><pre># ./my_pentest.graphql
+query pentest($op_id: String!) {
+  pentest(op_id: $op_id) { op_id op_type }
+}</pre></div>
+     <div class="code"><pre>h3 gql ./my_pentest.graphql '{"op_id":"&lt;op-id&gt;"}'</pre></div><p>Always use a path (<code>./</code>), or you may hit one of h3-cli's own query files.</p></div></li>
+   </ol>
+   <div class="side">
+    <div class="term" data-term="m6">
+     <div class="bar"><span><i></i>h3-cli simulator</span><span>simulated output</span></div>
+     <div class="out" aria-live="polite"></div>
+     <form><span>$</span><input autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Simulator command for module 6" placeholder="type help"></form>
+    </div>
+    <div class="chips" data-for="m6"><button>help</button><button>h3 runners</button><button>h3 run-pentest</button><button>h3 gql my_pentest.graphql</button></div>
+    <details class="box" style="margin-top:12px"><summary style="cursor:pointer;min-height:32px">Hint for the challenge</summary><p style="margin:8px 0 0">h3 run-pentest takes JSON in single quotes with <code>op_template_name</code> and <code>op_name</code>.</p></details>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.quiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+@media(max-width:860px){.quiz{grid-template-columns:minmax(0,1fr)}}
+.score{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:24px;padding:20px;background:var(--panel);border-radius:8px}
+.score b{font-size:44px;font-weight:300;color:var(--sky);line-height:1}
+.score p{margin:0;color:var(--soft)}
+.reset{min-height:44px;padding:0 16px;background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:6px;cursor:pointer;margin-left:auto}
+footer{padding:28px max(5vw,16px);color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+</style>
+<section class="band alt" id="m7">
+ <div class="wrap">
+  <div class="mhead"><div><span class="tag">Final check</span><h2>Eight questions to prove it stuck</h2></div><div class="time"><b>10 min</b>pass mark 6/8</div></div>
+  <div class="quiz" id="quiz"></div>
+  <div class="score"><b id="sc">0/8</b><p id="scm">Answer all eight to see your result.</p><button class="reset" id="reset" type="button">Reset all progress</button></div>
+ </div>
+</section>
+
+<footer><div class="wrap">
+ <span>Steps follow the Horizon3.ai docs as of December 2026; portal menus can change. Check <a href="https://docs.horizon3.ai/">docs.horizon3.ai</a> when something doesn't match.</span>
+ <span><a href="https://docs.horizon3.ai/quickstart/internal/">Internal pentest guide</a> · <a href="https://docs.horizon3.ai/cli/">CLI docs</a> · <a href="https://docs.horizon3.ai/portal/test_types/1cv/">1-Click Verify</a></span>
+</div></footer>
+
+<script>
+{
+const KEY='nz-lab-v1';
+let st={t:{},q:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.t&&s.q)st=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+
+const quiz=[
+ ['Where does an external pentest run from?',['Your NodeZero host','Horizon3\'s cloud','A Runner in your DMZ'],1,'External tests run from Horizon3\'s cloud; no host is needed. You authorize discovered assets first.'],
+ ['Minimum RAM the host check script expects?',['4 GB','8 GB','16 GB'],1,'The validation script checks for 2 CPUs, 8 GB RAM and 40 GB+ disk.'],
+ ['What does h3 run-nodezero do?',['Creates a new external test','Runs the launch script for your most recent internal pentest','Starts a Runner'],1,'It runs the NodeZero launch script for the most recent internal pentest.'],
+ ['Which API key role suits a Runner?',['User','NodeZero Runner','Admin'],1,'The NodeZero Runner role can only poll for assigned tests and run the launch script.'],
+ ['The portal launch script is…',['A reusable install script','A one-time-use curl script you paste on the host','A Docker Compose file'],1,'It\'s generated per test, validates Docker, pulls the latest image and starts the run.'],
+ ['1-Click Verify is available on results from…',['Any test type','Internal, Phishing and Insider Threat tests','External tests only'],1,'Those three test types only, and only on weaknesses marked verifiable.'],
+ ['Why pass ./query.graphql rather than query.graphql to h3 gql?',['It runs faster','A bare name can collide with h3-cli\'s internal query files','GraphQL requires it'],1,'The docs warn that a bare filename may resolve to one of h3-cli\'s own queries.'],
+ ['Best first fix in a path that starts with LLMNR hash capture?',['Reset the captured user\'s password','Disable LLMNR/NBT-NS domain-wide','Add more EDR to the NodeZero host'],1,'It removes the entry point for every user. And never put EDR on the NodeZero host.']
+];
+const qz=document.getElementById('quiz');
+qz.innerHTML=quiz.map((q,i)=>`<div class="box q" data-a="${q[2]}" data-id="f${i}"><h3>${i+1}. ${q[0]}</h3><div class="opts">${q[1].map((o,j)=>`<button class="o" data-v="${j}">${o}</button>`).join('')}</div><div class="why" hidden><b>${q[1][q[2]]}.</b> ${q[3]}</div></div>`).join('');
+
+document.querySelectorAll('.q').forEach((b,i)=>{if(!b.dataset.id)b.dataset.id='c'+i});
+
+const allT=[...document.querySelectorAll('.tasks input[type=checkbox]')];
+const ring=document.getElementById('ring'),pct=document.getElementById('pct'),pct2=document.getElementById('pct2');
+const showQ=b=>{
+ const v=st.q[b.dataset.id];if(v===undefined)return;
+ b.querySelectorAll('.o').forEach(o=>{o.classList.toggle('right',o.dataset.v===b.dataset.a);o.classList.toggle('wrong',o.dataset.v===v&&v!==b.dataset.a)});
+ b.querySelector('.why').hidden=false;
+};
+const update=()=>{
+ allT.forEach(c=>{c.checked=!!st.t[c.id];c.closest('li').classList.toggle('ok',c.checked)});
+ const qs=[...document.querySelectorAll('.q')];
+ const done=allT.filter(c=>c.checked).length+qs.filter(b=>st.q[b.dataset.id]!==undefined).length;
+ const p=Math.round(100*done/(allT.length+qs.length));
+ pct.textContent=p+'%';pct2.textContent=p+'%';
+ ring.setAttribute('stroke-dasharray',`${6.03*p} 604`);
+ document.querySelectorAll('#navl a').forEach(a=>{
+  const m=a.dataset.m;let ok;
+  if(m==='7')ok=quiz.every((q,i)=>st.q['f'+i]!==undefined);
+  else ok=[...document.querySelectorAll(`.tasks[data-m="${m}"] input`)].every(c=>c.checked);
+  a.classList.toggle('done',ok);
+ });
+ const ans=quiz.filter((q,i)=>st.q['f'+i]!==undefined).length;
+ const right=quiz.filter((q,i)=>st.q['f'+i]===String(q[2])).length;
+ document.getElementById('sc').textContent=`${right}/8`;
+ document.getElementById('scm').textContent=ans<8?`${ans} of 8 answered.`:right>=6?'Passed. You can run, triage, fix and verify a NodeZero test on your own.':'Not yet: reread the explanations above and reset to try again.';
+};
+allT.forEach(c=>c.addEventListener('change',()=>{st.t[c.id]=c.checked;save();update()}));
+document.querySelectorAll('.q').forEach(b=>{
+ showQ(b);
+ b.querySelectorAll('.o').forEach(o=>o.addEventListener('click',()=>{st.q[b.dataset.id]=o.dataset.v;save();showQ(b);update()}));
+});
+const tick=id=>{if(!st.t[id]){st.t[id]=true;save();update()}};
+
+document.getElementById('reset').addEventListener('click',()=>{
+ st={t:{},q:{}};save();
+ document.querySelectorAll('.q').forEach(b=>{b.querySelectorAll('.o').forEach(o=>o.classList.remove('right','wrong'));b.querySelector('.why').hidden=true});
+ update();
+});
+
+document.querySelectorAll('.code').forEach(b=>{const btn=document.createElement('button');btn.className='copy';btn.type='button';btn.textContent='Copy';b.appendChild(btn)});
+document.addEventListener('click',async e=>{
+ const btn=e.target.closest('.copy');if(!btn)return;
+ try{await navigator.clipboard.writeText(btn.parentElement.querySelector('pre').textContent);btn.textContent='Copied'}catch(err){btn.textContent='Select & copy'}
+ setTimeout(()=>btn.textContent='Copy',1400);
+});
+
+const OP='7c1e4a2b-0d9f-4e61-b3a8-5f2c9e81d044';
+const H={
+ help:()=>`Commands in this sandbox:
+  h3 hello-world        h3 whoami         h3 profiles
+  h3 pentests           h3 pentest        h3 run-pentest ['{json}']
+  h3 run-pentest-and-nodezero             h3 run-nodezero
+  h3 pentest-reports    h3 runners        h3 start-runner <name> <log>
+  h3 gql <file> ['{json}']                docker --version   clear`,
+ 'hello-world':()=>({o:`{
+  "data": {
+    "hello": "world!"
+  }
+}`,tick:'t2-3'}),
+ whoami:()=>({o:`{
+  "user_email": "learner@example.com",
+  "role": "USER",
+  "profile": "default"
+}`,tick:'t2-4'}),
+ profiles:()=>'* default',
+ pentests:()=>({o:`op_id                                 name                          state
+${OP}  2026-12-07|lab|nz-host-01|10.10.0.0/16  complete
+1a9b3c70-55e2-4f0e-9d11-0b7e6a3c2f18  2026-11-30|lab|nz-host-01|10.10.0.0/16  complete`,tick:'t2-5'}),
+ pentest:a=>`{
+  "op_id": "${a[0]||OP}",
+  "op_type": "NodeZero",
+  "state": "complete",
+  "impacts": 4, "weaknesses": 23, "credentials": 11
+}`,
+ 'run-pentest':a=>{
+  const raw=a.join(' ').trim();
+  if(!raw)return 'Created pentest from default template with Intelligent Scope.\nop_id: 3f0d…  state: ready';
+  const s=raw.replace(/^'|'$/g,'');
+  let j;try{j=JSON.parse(s)}catch(e){return {e:'Invalid JSON. Wrap it in single quotes, keys in double quotes:\n  h3 run-pentest \'{"op_template_name":"…","op_name":"…"}\''}}
+  const ok=j.op_template_name==='lab-weekly'&&j.op_name==='Lab week 51';
+  const out=`Created pentest "${j.op_name||'(unnamed)'}" from template "${j.op_template_name||'default'}".\nop_id: 9e42…  state: ready`;
+  return ok?{o:out+'\n\nChallenge complete.',tick:'t6-2',g:1}:{o:out+(j.op_template_name||j.op_name?'\n\nNot quite the challenge: use template lab-weekly and name Lab week 51.':'')};
+ },
+ 'run-pentest-and-nodezero':()=>`Creating internal pentest from default template… done
+Waiting for pentest to be ready… ready
+Running NodeZero launch script…
+  Docker OK
+  Pulling latest NodeZero image… done
+  NodeZero started. Follow along in Real-Time View.`,
+ 'run-nodezero':()=>`Running launch script for most recent internal pentest…
+  Docker OK
+  NodeZero started.`,
+ 'pentest-reports':()=>`Downloading reports… saved pentest-reports-${OP}.zip`,
+ runners:()=>`name            last_heartbeat_at
+lab-runner      2026-12-14T09:41:07Z`,
+ 'start-runner':a=>a.length<2?{e:'usage: h3 start-runner <runner-name> <log-file>'}:`Runner "${a[0]}" started in the background. Logging to ${a[1]}`,
+ gql:a=>{
+  if(!a[0])return {e:'usage: h3 gql <query-file> [json-params]'};
+  if(!/^(\.{1,2}\/|\/)/.test(a[0]))return {e:`Warning: "${a[0]}" has no path. h3-cli may pick up one of its own query files.\nUse ./${a[0]} instead.`};
+  return '{\n  "data": {\n    "pentest": { "op_id": "'+OP+'", "op_type": "NodeZero" }\n  }\n}';
+ },
+ auth:()=>'Authenticated. Session token cached under ~/.h3 (valid 1 hour).'
+};
+const span=(cls,t)=>{const s=document.createElement('span');if(cls)s.className=cls;s.textContent=t+'\n';return s};
+document.querySelectorAll('.term').forEach(T=>{
+ const out=T.querySelector('.out'),inp=T.querySelector('input'),form=T.querySelector('form');
+ const hist=[];let hi=0;
+ out.appendChild(span('g','Simulated h3-cli. Type help to see what works here.'));
+ const run=cmd=>{
+  cmd=cmd.trim();if(!cmd)return;
+  hist.push(cmd);hi=hist.length;
+  out.appendChild(span('c','$ '+cmd));
+  if(cmd==='clear'){out.textContent='';return}
+  let r;
+  if(cmd==='help'||cmd==='h3'||cmd==='h3 help')r=H.help();
+  else if(/^docker\s+--version$/.test(cmd))r='Docker version 24.0.7, build afdd53b';
+  else{
+   const m=cmd.match(/^h3\s+(\S+)\s*(.*)$/);
+   if(!m)r={e:`command not found: ${cmd.split(' ')[0]}. Try help.`};
+   else{
+    const f=H[m[1]];
+    if(!f)r={e:`Unknown h3 command "${m[1]}". Try help.`};
+    else{
+     const rest=m[2];
+     const args=m[1]==='run-pentest'?[rest]:(rest.match(/'[^']*'|\S+/g)||[]);
+     r=f(args);
+    }
+   }
+  }
+  if(typeof r==='string')out.appendChild(span('',r));
+  else if(r.e)out.appendChild(span('e',r.e));
+  else{out.appendChild(span(r.g?'g':'',r.o));if(r.tick)tick(r.tick)}
+  out.scrollTop=out.scrollHeight;
+ };
+ form.addEventListener('submit',e=>{e.preventDefault();run(inp.value);inp.value=''});
+ inp.addEventListener('keydown',e=>{
+  if(e.key==='ArrowUp'&&hi>0){hi--;inp.value=hist[hi];e.preventDefault()}
+  else if(e.key==='ArrowDown'){hi=Math.min(hist.length,hi+1);inp.value=hist[hi]||'';e.preventDefault()}
+ });
+ const chips=document.querySelector(`.chips[data-for="${T.dataset.term}"]`);
+ if(chips)chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b){run(b.textContent);inp.focus()}});
+});
+
+update();
+}
+</script>
+</body>
+</html>
